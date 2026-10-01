@@ -25,13 +25,38 @@ class ErrorPagesDeployer
             $this->state->setAreaCode('frontend');
         }
 
-        foreach ($this->themeList->getItems() as $key => $theme) {
-            if (str_contains($key, \Magento\Framework\App\Area::AREA_ADMINHTML)) {
-                continue;
-            }
-
+        foreach ($this->fetchThemes() as $theme) {
             $this->deployErrorPagesFromTheme($theme);
         }
+    }
+
+    protected function fetchThemes(): array
+    {
+        $themes = array_filter(
+            $this->themeList->getItems(),
+            fn (string $key): bool => !str_contains($key, \Magento\Framework\App\Area::AREA_ADMINHTML),
+            ARRAY_FILTER_USE_KEY
+        );
+
+        uasort(
+            $themes,
+            fn ($first, $second): int => $this->getInheritanceDepth($first) <=> $this->getInheritanceDepth($second)
+        );
+
+        return $themes;
+    }
+
+    protected function getInheritanceDepth(\Magento\Framework\View\Design\ThemeInterface $theme): int
+    {
+        $depth = 0;
+        $parentTheme = $theme->getParentTheme();
+
+        while ($parentTheme !== null) {
+            $depth++;
+            $parentTheme = $parentTheme->getParentTheme();
+        }
+
+        return $depth;
     }
 
     protected function deployErrorPagesFromTheme($theme): void
