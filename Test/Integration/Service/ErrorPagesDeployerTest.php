@@ -30,7 +30,7 @@ class ErrorPagesDeployerTest extends \PHPUnit\Framework\TestCase
         $this->assertFileExists($path . 'custom/index.html');
         $this->assertFileExists($path . 'custom/css/style.css');
 
-        $this->assertEquals('Test error page', file_get_contents($path . 'custom/index.html'));
-        $this->assertEquals('.body{ background: #000; }', file_get_contents($path . 'custom/css/style.css'));
+        $this->assertEquals('Test error page', trim(file_get_contents($path . 'custom/index.html')));
+        $this->assertEquals('.body{ background: #000; }', trim(file_get_contents($path . 'custom/css/style.css')));
     }
 }
