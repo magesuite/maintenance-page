@@ -59,7 +59,7 @@ class ErrorPagesDeployer
         return $depth;
     }
 
-    protected function deployErrorPagesFromTheme($theme): void
+    protected function deployErrorPagesFromTheme(\Magento\Framework\View\Design\ThemeInterface $theme): void
     {
         $errorPath = $this->returnPathFromTheme($theme);
         if (!$errorPath) {
@@ -69,7 +69,7 @@ class ErrorPagesDeployer
         $this->copyErrorPages($errorPath);
     }
 
-    protected function returnPathFromTheme($theme): ?string
+    protected function returnPathFromTheme(\Magento\Framework\View\Design\ThemeInterface $theme): ?string
     {
         $basePath = $this->customization->getThemeFilesPath($theme);
         $errorPath = $basePath . '/errors/';
@@ -81,7 +81,7 @@ class ErrorPagesDeployer
         return null;
     }
 
-    protected function copyErrorPages($errorPages): void
+    protected function copyErrorPages(string $errorPages): void
     {
         $localXmlFile = $errorPages . 'local.xml';
         if ($this->file->fileExists($localXmlFile, false)) {
@@ -91,7 +91,7 @@ class ErrorPagesDeployer
         $this->copyRecursive($errorPages . '/', BP . '/pub/errors/');
     }
 
-    protected function copyRecursive($source, $target): void
+    protected function copyRecursive(string $source,string $target): void
     {
         if (!$this->file->fileExists($target, false)) {
             $this->fileDriver->createDirectory($target);
