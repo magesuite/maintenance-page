@@ -25,16 +25,41 @@ class ErrorPagesDeployer
             $this->state->setAreaCode('frontend');
         }
 
-        foreach ($this->themeList->getItems() as $key => $theme) {
-            if (str_contains($key, \Magento\Framework\App\Area::AREA_ADMINHTML)) {
-                continue;
-            }
-
+        foreach ($this->fetchThemes() as $theme) {
             $this->deployErrorPagesFromTheme($theme);
         }
     }
 
-    protected function deployErrorPagesFromTheme($theme): void
+    protected function fetchThemes(): array
+    {
+        $themes = array_filter(
+            $this->themeList->getItems(),
+            fn (string $key): bool => !str_contains($key, \Magento\Framework\App\Area::AREA_ADMINHTML),
+            ARRAY_FILTER_USE_KEY
+        );
+
+        uasort(
+            $themes,
+            fn ($first, $second): int => $this->getInheritanceDepth($first) <=> $this->getInheritanceDepth($second)
+        );
+
+        return $themes;
+    }
+
+    protected function getInheritanceDepth(\Magento\Framework\View\Design\ThemeInterface $theme): int
+    {
+        $depth = 0;
+        $parentTheme = $theme->getParentTheme();
+
+        while ($parentTheme !== null) {
+            $depth++;
+            $parentTheme = $parentTheme->getParentTheme();
+        }
+
+        return $depth;
+    }
+
+    protected function deployErrorPagesFromTheme(\Magento\Framework\View\Design\ThemeInterface $theme): void
     {
         $errorPath = $this->returnPathFromTheme($theme);
         if (!$errorPath) {
@@ -44,7 +69,7 @@ class ErrorPagesDeployer
         $this->copyErrorPages($errorPath);
     }
 
-    protected function returnPathFromTheme($theme): ?string
+    protected function returnPathFromTheme(\Magento\Framework\View\Design\ThemeInterface $theme): ?string
     {
         $basePath = $this->customization->getThemeFilesPath($theme);
         $errorPath = $basePath . '/errors/';
@@ -56,7 +81,7 @@ class ErrorPagesDeployer
         return null;
     }
 
-    protected function copyErrorPages($errorPages): void
+    protected function copyErrorPages(string $errorPages): void
     {
         $localXmlFile = $errorPages . 'local.xml';
         if ($this->file->fileExists($localXmlFile, false)) {
@@ -66,7 +91,7 @@ class ErrorPagesDeployer
         $this->copyRecursive($errorPages . '/', BP . '/pub/errors/');
     }
 
-    protected function copyRecursive($source, $target): void
+    protected function copyRecursive(string $source,string $target): void
     {
         if (!$this->file->fileExists($target, false)) {
             $this->fileDriver->createDirectory($target);
